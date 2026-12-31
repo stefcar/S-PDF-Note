@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>SPdf.Rendering</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Binari nativi PDFium (motore di Chrome), licenza Apache 2.0 / BSD -->
+    <PackageReference Include="bblanchon.PDFium.Win32" Version="161.0.8206" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SPdf.Core\SPdf.Core.csproj" />
+  </ItemGroup>
+
+</Project>

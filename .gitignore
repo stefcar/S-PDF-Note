@@ -1,0 +1,17 @@
+# compilazione
+bin/
+obj/
+artifacts/
+dist/
+rilasci/
+*.msix
+*.exe
+# Visual Studio / Rider
+.vs/
+.idea/
+*.user
+*.suo
+# log
+*.log
+build.log
+build-errors.log

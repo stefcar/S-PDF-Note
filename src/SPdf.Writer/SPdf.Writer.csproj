@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>SPdf.Writer</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- iText Core 9 (AGPL): scrittura annotazioni e pagine -->
+    <PackageReference Include="itext" Version="9.8.1.1" />
+    <PackageReference Include="itext.bouncy-castle-adapter" Version="9.8.1.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SPdf.Core\SPdf.Core.csproj" />
+  </ItemGroup>
+
+</Project>

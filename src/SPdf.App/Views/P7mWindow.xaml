@@ -1,0 +1,40 @@
+<Window x:Class="SPdf.App.Views.P7mWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="File firmato" Width="620" SizeToContent="Height" MaxHeight="760"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ShowInTaskbar="False"
+        FontFamily="{StaticResource UiFont}" Background="{StaticResource SurfaceBrush}">
+    <StackPanel Margin="24">
+        <TextBlock x:Name="TitleText" FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="SemiBold"
+                   Foreground="{StaticResource InkTextBrush}" TextTrimming="CharacterEllipsis" />
+        <TextBlock x:Name="SubtitleText" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,4,0,14" TextWrapping="Wrap" />
+
+        <Border Background="#FFF4D6" CornerRadius="10" Padding="12,10" Margin="0,0,0,14">
+            <TextBlock TextWrapping="Wrap" Foreground="#6B4700" FontSize="12"
+                       Text="Le firme sono solo lette, non verificate: S-PDF Note non controlla ancora integrità, validità dei certificati e catena di fiducia. Per una verifica con valore legale usa un verificatore ufficiale (es. quello dell'ente certificatore)." />
+        </Border>
+
+        <TextBlock Text="FIRMATARI" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" Margin="2,0,0,8" />
+        <ScrollViewer MaxHeight="380" VerticalScrollBarVisibility="Auto">
+            <ItemsControl x:Name="SignersList">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14,10" Margin="0,0,0,8">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource InkTextBrush}" />
+                                <TextBlock Text="{Binding Line1}" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding Line2}" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button Content="Chiudi" Style="{StaticResource SecondaryButton}" IsCancel="True" Margin="0,0,8,0" />
+            <Button x:Name="SaveButton" Content="Salva il documento…" Style="{StaticResource SecondaryButton}" Click="Save_Click" Margin="0,0,8,0" />
+            <Button x:Name="OpenButton" Content="Apri" Style="{StaticResource PrimaryButton}" Click="Open_Click" MinWidth="110" />
+        </StackPanel>
+    </StackPanel>
+</Window>

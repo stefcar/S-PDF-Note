@@ -1,0 +1,1247 @@
+<Window x:Class="SPdf.App.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:SPdf.App.ViewModels"
+        xmlns:views="clr-namespace:SPdf.App.Views"
+        xmlns:set="clr-namespace:SPdf.Core.Settings;assembly=SPdf.Core"
+        xmlns:ann="clr-namespace:SPdf.Core.Annotations;assembly=SPdf.Core"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=vm:MainViewModel}"
+        Title="{Binding Title}" Icon="/Assets/spdf.ico"
+        Width="1400" Height="900" MinWidth="900" MinHeight="560"
+        FontFamily="{StaticResource UiFont}" Background="{StaticResource CanvasBrush}"
+        UseLayoutRounding="True" AllowDrop="True">
+
+    <Window.InputBindings>
+        <KeyBinding Gesture="Ctrl+O" Command="{Binding OpenCommand}" />
+        <KeyBinding Gesture="Ctrl+N" Command="{Binding NewCommand}" />
+        <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveCommand}" />
+        <KeyBinding Gesture="Ctrl+Shift+S" Command="{Binding SaveAsCommand}" />
+        <KeyBinding Gesture="Ctrl+W" Command="{Binding CloseCommand}" />
+        <KeyBinding Gesture="Ctrl+Z" Command="{Binding UndoCommand}" />
+        <KeyBinding Gesture="Ctrl+Y" Command="{Binding RedoCommand}" />
+        <KeyBinding Gesture="Ctrl+Shift+Z" Command="{Binding RedoCommand}" />
+        <KeyBinding Gesture="Ctrl+OemPlus" Command="{Binding ZoomInCommand}" />
+        <KeyBinding Gesture="Ctrl+Add" Command="{Binding ZoomInCommand}" />
+        <KeyBinding Gesture="Ctrl+OemMinus" Command="{Binding ZoomOutCommand}" />
+        <KeyBinding Gesture="Ctrl+Subtract" Command="{Binding ZoomOutCommand}" />
+        <KeyBinding Gesture="Ctrl+D0" Command="{Binding ActualSizeCommand}" />
+        <KeyBinding Gesture="Ctrl+D1" Command="{Binding FitWidthCommand}" />
+        <KeyBinding Gesture="Ctrl+D2" Command="{Binding FitPageCommand}" />
+        <KeyBinding Gesture="F3" Command="{Binding SearchCommand}" />
+        <KeyBinding Gesture="Shift+F3" Command="{Binding SearchPrevCommand}" />
+    </Window.InputBindings>
+
+    <Window.Resources>
+        <!-- Colore della tavolozza -->
+        <DataTemplate x:Key="SwatchTemplate" DataType="{x:Type vm:ColorSwatch}">
+            <Button Command="{Binding DataContext.SelectColorCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                    CommandParameter="{Binding}" ToolTip="{Binding Name}" Cursor="Hand" Focusable="False"
+                    Width="32" Height="40" MouseRightButtonUp="Swatch_RightClick" Stylus.IsPressAndHoldEnabled="True">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Grid Background="Transparent">
+                            <Ellipse x:Name="Ring" Width="28" Height="28" Stroke="{StaticResource InkTextBrush}"
+                                     StrokeThickness="2" Visibility="Collapsed" />
+                            <Ellipse x:Name="Dot" Width="20" Height="20" Fill="{Binding Brush}" Stroke="#26000000" StrokeThickness="1" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Dot" Property="Width" Value="22" />
+                                <Setter TargetName="Dot" Property="Height" Value="22" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+        </DataTemplate>
+
+        <!-- Spessore rapido -->
+        <DataTemplate x:Key="WidthTemplate" DataType="{x:Type vm:WidthPreset}">
+            <Button Command="{Binding DataContext.SelectWidthCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                    CommandParameter="{Binding}" ToolTip="{Binding Label}" Cursor="Hand" Focusable="False"
+                    Width="34" Height="34" Margin="1,0">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="9">
+                            <Ellipse Width="{Binding DotSize}" Height="{Binding DotSize}" Fill="{StaticResource InkTextBrush}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource HoverBrush}" />
+                            </Trigger>
+                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource BrandSoftBrush}" />
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+        </DataTemplate>
+
+        <!-- Timbro o firma nella barra -->
+        <DataTemplate x:Key="StampChipTemplate" DataType="{x:Type vm:StampItem}">
+            <Button Command="{Binding DataContext.SelectStampCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                    CommandParameter="{Binding}" Cursor="Hand" Focusable="False" Margin="0,0,6,0" ToolTip="{Binding Label}"
+                    Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}">
+                <Button.ContextMenu>
+                    <ContextMenu DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
+                        <MenuItem Header="Elimina dalla libreria" Command="{Binding DeleteStampCommand}"
+                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                    </ContextMenu>
+                </Button.ContextMenu>
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1.5"
+                                CornerRadius="9" Padding="8,3" Height="34">
+                            <Grid VerticalAlignment="Center">
+                                <Border x:Name="Frame" BorderBrush="{Binding Brush}" BorderThickness="1.5" CornerRadius="4" Padding="6,1">
+                                    <TextBlock Text="{Binding Label}" Foreground="{Binding Brush}" FontFamily="Arial" FontWeight="Bold"
+                                               FontSize="11" MaxWidth="130" TextTrimming="CharacterEllipsis" />
+                                </Border>
+                                <Image x:Name="Img" Source="{Binding Preview}" Height="24" MaxWidth="90" Visibility="Collapsed"
+                                       RenderOptions.BitmapScalingMode="HighQuality" />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource HoverBrush}" />
+                            </Trigger>
+                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource BrandBrush}" />
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource BrandSoftBrush}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Preview, Converter={StaticResource NullVis}}" Value="Visible">
+                                <Setter TargetName="Img" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="Frame" Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Signature, Converter={StaticResource NullVis}}" Value="Visible">
+                                <Setter TargetName="Frame" Property="BorderThickness" Value="0" />
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+        </DataTemplate>
+
+        <Style x:Key="SmallTextButton" TargetType="Button" BasedOn="{StaticResource IconButtonStyle}">
+            <Setter Property="MinHeight" Value="34" />
+            <Setter Property="Padding" Value="8,4" />
+        </Style>
+
+        <Style x:Key="BarLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- ================================================================ intestazione -->
+        <DockPanel Grid.Row="0">
+            <!-- schede dei documenti (visibili con più documenti aperti) -->
+            <Border x:Name="TabStrip" DockPanel.Dock="Top" Background="{StaticResource CanvasBrush}" Padding="8,4,8,0" Visibility="Collapsed">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource IconButtonStyle}" MinWidth="30" MinHeight="28" Padding="4"
+                            Click="NewTab_Click" ToolTip="Nuova scheda (Ctrl+T)">
+                        <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconPlus}" />
+                    </Button>
+                    <ItemsControl x:Name="TabsList">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type views:TabInfo}">
+                                <Border x:Name="TabCard" CornerRadius="8,8,0,0" Padding="12,4,4,4" Margin="0,0,2,0" Background="{StaticResource PressedBrush}"
+                                        Cursor="Hand" MaxWidth="240" MouseLeftButtonUp="Tab_Click" MouseRightButtonUp="Tab_Menu"
+                                        ToolTip="{Binding Title}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding Title}" FontSize="12" Foreground="{StaticResource InkTextBrush}"
+                                                   TextTrimming="CharacterEllipsis" MaxWidth="190" VerticalAlignment="Center" />
+                                        <Button x:Name="CloseTab" Margin="6,0,0,0" Click="CloseTab_Click" ToolTip="Chiudi la scheda (Ctrl+W)"
+                                                Cursor="Hand" Focusable="False" Opacity="0.6">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border x:Name="Bg" Width="24" Height="24" CornerRadius="12" Background="Transparent">
+                                                        <Path x:Name="X" Data="M0,0 L9,9 M9,0 L0,9" Stroke="{StaticResource InkTextBrush}" StrokeThickness="1.8"
+                                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Bg" Property="Background" Value="#FFE5484D" />
+                                                            <Setter TargetName="X" Property="Stroke" Value="White" />
+                                                        </Trigger>
+                                                        <Trigger Property="IsPressed" Value="True">
+                                                            <Setter TargetName="Bg" Property="Background" Value="#FFC93338" />
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                        </Button>
+                                    </StackPanel>
+                                </Border>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                        <Setter TargetName="TabCard" Property="Background" Value="{StaticResource SurfaceBrush}" />
+                                        <Setter TargetName="CloseTab" Property="Opacity" Value="1" />
+                                    </DataTrigger>
+                                    <Trigger SourceName="TabCard" Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="CloseTab" Property="Opacity" Value="1" />
+                                    </Trigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </DockPanel>
+            </Border>
+            <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="12,6">
+                <DockPanel LastChildFill="False">
+                    <StackPanel x:Name="HeaderLeft" DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Image Source="/Assets/spdf-64.png" Width="30" Height="30" Margin="2,0,10,0"
+                               RenderOptions.BitmapScalingMode="HighQuality" />
+                        <TextBlock Text="S-PDF Note" FontFamily="{StaticResource DisplayFont}" FontSize="18" FontWeight="SemiBold"
+                                   Foreground="{StaticResource InkTextBrush}" VerticalAlignment="Center" Margin="0,0,14,0" />
+
+                        <Button Style="{StaticResource IconButtonStyle}" Command="{Binding OpenCommand}" ToolTip="Apri PDF (Ctrl+O)">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconOpen}" />
+                        </Button>
+                        <Button x:Name="RecentButton" Style="{StaticResource IconButtonStyle}" Click="RecentButton_Click" ToolTip="File recenti">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconClock}" />
+                        </Button>
+                        <Button Style="{StaticResource IconButtonStyle}" Command="{Binding NewCommand}" ToolTip="Nuovo documento per appunti (Ctrl+N)">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconNew}" />
+                        </Button>
+                        <Button Style="{StaticResource IconButtonStyle}" Command="{Binding SaveCommand}" ToolTip="Salva (Ctrl+S)">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconSave}" />
+                        </Button>
+                        <Button Style="{StaticResource IconButtonStyle}" Command="{Binding SaveAsCommand}" ToolTip="Salva con nome (Ctrl+Maiusc+S)">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconSaveAs}" />
+                        </Button>
+                        <Button Style="{StaticResource IconButtonStyle}" Click="Share_Click" ToolTip="Condividi: Teams, WhatsApp, posta… (anche solo alcune pagine)">
+                        <Path Style="{StaticResource IconPath}" Data="{StaticResource IconShare}" />
+                    </Button>
+                    <Button x:Name="FlattenButton" Style="{StaticResource IconButtonStyle}" Click="FlattenDoc_Click"
+                            ToolTip="Appiattisci tutto il documento: tratti e annotazioni diventano parte delle pagine">
+                        <Path Style="{StaticResource IconPath}" Data="{StaticResource IconFlatten}" />
+                    </Button>
+                    <Button x:Name="DocumentMenuButton" Style="{StaticResource IconButtonStyle}" Click="DocumentMenu_Click"
+                                ToolTip="Pagine e documento: inserisci, unisci, estrai, dividi, ruota, PDF da immagini">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconPages}" />
+                        </Button>
+                        <Rectangle Style="{StaticResource BarSeparator}" />
+                        <Button Style="{StaticResource IconButtonStyle}" Command="{Binding UndoCommand}" ToolTip="Annulla (Ctrl+Z)">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconUndo}" />
+                        </Button>
+                        <Button Style="{StaticResource IconButtonStyle}" Command="{Binding RedoCommand}" ToolTip="Ripeti (Ctrl+Y)">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconRedo}" />
+                        </Button>
+                        <Button Style="{StaticResource IconButtonStyle}" Command="{Binding PasteCommand}"
+                                ToolTip="Incolla (Ctrl+V): immagini dallo Strumento di cattura, oggetti, tratti o testo">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconPaste}" />
+                        </Button>
+                        <Button x:Name="HeaderOverflow" Style="{StaticResource IconButtonStyle}" Click="Overflow_Click" Visibility="Collapsed"
+                                ToolTip="Altri pulsanti (la finestra è troppo stretta per mostrarli tutti)">
+                            <TextBlock Text="»" FontSize="20" FontWeight="SemiBold" Margin="0,-4,0,0" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                        </Button>
+                    </StackPanel>
+
+                    <StackPanel x:Name="HeaderRight" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
+                                IsEnabled="{Binding HasDocument}">
+                        <!-- ricerca -->
+                        <Grid Width="200" Height="36">
+                            <TextBox x:Name="SearchBox" Style="{StaticResource RoundTextBox}" Padding="30,0,8,0"
+                                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" KeyDown="SearchBox_KeyDown" />
+                            <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconSearch}" Stroke="{StaticResource MutedBrush}"
+                                  HorizontalAlignment="Left" Margin="8,0,0,0" IsHitTestVisible="False" />
+                            <TextBlock Text="Cerca nel documento" Foreground="#9AA1B5" FontSize="13" Margin="32,0,0,0"
+                                       VerticalAlignment="Center" IsHitTestVisible="False"
+                                       Visibility="{Binding SearchText, Converter={StaticResource NullVis}, ConverterParameter=invert}" />
+                        </Grid>
+                        <TextBlock Text="{Binding SearchStatus}" Style="{StaticResource BarLabel}" Margin="8,0,2,0" MinWidth="10" />
+                        <Button Style="{StaticResource IconButtonStyle}" Command="{Binding SearchPrevCommand}" ToolTip="Risultato precedente (Maiusc+F3)" MinWidth="34">
+                            <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconChevronUp}" />
+                        </Button>
+                        <Button Style="{StaticResource IconButtonStyle}" Command="{Binding SearchCommand}" ToolTip="Risultato successivo (F3)" MinWidth="34">
+                            <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconChevronDown}" />
+                        </Button>
+                        <Rectangle Style="{StaticResource BarSeparator}" />
+
+                        <!-- zoom -->
+                        <Button Style="{StaticResource IconButtonStyle}" Command="{Binding ZoomOutCommand}" ToolTip="Riduci (Ctrl+-)">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconZoomOut}" />
+                        </Button>
+                        <Button Style="{StaticResource IconButtonStyle}" Command="{Binding ActualSizeCommand}" ToolTip="Dimensioni reali (Ctrl+0)" MinWidth="58">
+                            <TextBlock Text="{Binding ZoomText}" FontSize="13" FontWeight="SemiBold" />
+                        </Button>
+                        <Button Style="{StaticResource IconButtonStyle}" Command="{Binding ZoomInCommand}" ToolTip="Ingrandisci (Ctrl++)">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconZoomIn}" />
+                        </Button>
+                        <Button Style="{StaticResource IconButtonStyle}" Command="{Binding FitWidthCommand}" ToolTip="Adatta alla larghezza (Ctrl+1)">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconFitWidth}" />
+                        </Button>
+                        <Button Style="{StaticResource IconButtonStyle}" Command="{Binding FitPageCommand}" ToolTip="Pagina intera (Ctrl+2)">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconFitPage}" />
+                        </Button>
+                        <Rectangle Style="{StaticResource BarSeparator}" />
+                        <ToggleButton Style="{StaticResource ToggleIconButton}" IsChecked="{Binding ShowThumbnails}" ToolTip="Miniature delle pagine">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconSidebar}" />
+                        </ToggleButton>
+                        <Button Style="{StaticResource IconButtonStyle}" Click="Settings_Click" ToolTip="Impostazioni">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconSettings}" />
+                        </Button>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </DockPanel>
+
+        <!-- ================================================================ barra strumenti penna -->
+        <Border Grid.Row="1" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1"
+                Padding="12,6" Visibility="{Binding HasDocument, Converter={StaticResource BoolVis}}">
+            <DockPanel>
+                <!-- strumenti -->
+                <Border DockPanel.Dock="Left" Background="{StaticResource HoverBrush}" CornerRadius="14" Padding="3"
+                        IsEnabled="{Binding IsReadOnly, Converter={x:Static views:Inverter.Instance}}">
+                    <StackPanel x:Name="ToolGroupInk" Orientation="Horizontal">
+                        <RadioButton Style="{StaticResource ToolRadio}" ToolTip="Mano: scorri il documento (1)"
+                                     IsChecked="{Binding Tool, Converter={StaticResource EnumBool}, ConverterParameter={x:Static set:ToolKind.Hand}}">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconHand}" />
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource ToolRadio}" ToolTip="Penna a sfera, sensibile alla pressione (2)"
+                                     IsChecked="{Binding Tool, Converter={StaticResource EnumBool}, ConverterParameter={x:Static set:ToolKind.Ballpoint}}">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconBallpoint}" />
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource ToolRadio}" ToolTip="Stilografica, punta inclinata (3)"
+                                     IsChecked="{Binding Tool, Converter={StaticResource EnumBool}, ConverterParameter={x:Static set:ToolKind.Fountain}}">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconFountain}" />
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource ToolRadio}" ToolTip="Matita, tratto morbido (4)"
+                                     IsChecked="{Binding Tool, Converter={StaticResource EnumBool}, ConverterParameter={x:Static set:ToolKind.Pencil}}">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconPencil}" />
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource ToolRadio}" ToolTip="Pennarello, spessore costante (5)"
+                                     IsChecked="{Binding Tool, Converter={StaticResource EnumBool}, ConverterParameter={x:Static set:ToolKind.Marker}}">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconMarker}" />
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource ToolRadio}" ToolTip="Evidenziatore trasparente (6)"
+                                     IsChecked="{Binding Tool, Converter={StaticResource EnumBool}, ConverterParameter={x:Static set:ToolKind.Highlighter}}">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconHighlighter}" />
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource ToolRadio}" ToolTip="Linea dritta (7)"
+                                     IsChecked="{Binding Tool, Converter={StaticResource EnumBool}, ConverterParameter={x:Static set:ToolKind.Line}}">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconLine}" />
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource ToolRadio}" ToolTip="Gomma (8) — anche con il retro della penna"
+                                     IsChecked="{Binding Tool, Converter={StaticResource EnumBool}, ConverterParameter={x:Static set:ToolKind.Eraser}}">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconEraser}" />
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource ToolRadio}" ToolTip="Lazo: seleziona, sposta, ricolora i tratti (9)"
+                                     IsChecked="{Binding Tool, Converter={StaticResource EnumBool}, ConverterParameter={x:Static set:ToolKind.Lasso}}">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconLasso}" />
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource ToolRadio}" ToolTip="Laser: puntatore per presentazioni e riunioni, non scrive nel documento (L)"
+                                     IsChecked="{Binding Tool, Converter={StaticResource EnumBool}, ConverterParameter={x:Static set:ToolKind.Laser}}">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconLaser}" />
+                        </RadioButton>
+                    </StackPanel>
+                </Border>
+
+                <!-- annotazioni -->
+                <Border DockPanel.Dock="Left" Background="{StaticResource HoverBrush}" CornerRadius="14" Padding="3" Margin="8,0,0,0"
+                        IsEnabled="{Binding IsReadOnly, Converter={x:Static views:Inverter.Instance}}">
+                    <StackPanel x:Name="ToolGroupAnnot" Orientation="Horizontal">
+                        <RadioButton Style="{StaticResource ToolRadio}" ToolTip="Seleziona oggetti: sposta, ridimensiona, modifica (0)"
+                                     IsChecked="{Binding Tool, Converter={StaticResource EnumBool}, ConverterParameter={x:Static set:ToolKind.Select}}">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconSelect}" />
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource ToolRadio}" ToolTip="Testo: evidenzia, sottolinea, barra o copia (T)"
+                                     IsChecked="{Binding Tool, Converter={StaticResource EnumBool}, ConverterParameter={x:Static set:ToolKind.Text}}">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconTextMarkup}" />
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource ToolRadio}" ToolTip="Nota (N)"
+                                     IsChecked="{Binding Tool, Converter={StaticResource EnumBool}, ConverterParameter={x:Static set:ToolKind.Note}}">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconNote}" />
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource ToolRadio}" ToolTip="Casella di testo (C)"
+                                     IsChecked="{Binding Tool, Converter={StaticResource EnumBool}, ConverterParameter={x:Static set:ToolKind.TextBox}}">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconTextBox}" />
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource ToolRadio}" ToolTip="Forme: rettangolo, ellisse, linea, freccia (F)"
+                                     IsChecked="{Binding Tool, Converter={StaticResource EnumBool}, ConverterParameter={x:Static set:ToolKind.Shape}}">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconShapes}" />
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource ToolRadio}" ToolTip="Timbri e firma grafica (S)"
+                                     IsChecked="{Binding Tool, Converter={StaticResource EnumBool}, ConverterParameter={x:Static set:ToolKind.Stamp}}">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconStamp}" />
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource ToolRadio}" ToolTip="Misura su disegni in scala: distanze, perimetri, aree (M)"
+                                     IsChecked="{Binding Tool, Converter={StaticResource EnumBool}, ConverterParameter={x:Static set:ToolKind.Measure}}">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconRuler}" />
+                        </RadioButton>
+                        <Button x:Name="ToolOverflow" Style="{StaticResource IconButtonStyle}" MinWidth="36" Click="Overflow_Click" Visibility="Collapsed"
+                                ToolTip="Altri pulsanti (la finestra è troppo stretta per mostrarli tutti)">
+                            <TextBlock Text="»" FontSize="20" FontWeight="SemiBold" Margin="0,-4,0,0" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <!-- sola lettura -->
+                <Border DockPanel.Dock="Right" Background="#FFF6D6" CornerRadius="10" Padding="10,6" VerticalAlignment="Center"
+                        ToolTip="{Binding ReadOnlyReason}"
+                        Visibility="{Binding IsReadOnly, Converter={StaticResource BoolVis}}">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconLock}" Stroke="#8A6100" />
+                        <TextBlock Text="Sola lettura" Foreground="#8A6100" FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <!-- opzioni dello strumento -->
+                <StackPanel Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding ShowPalette, Converter={StaticResource BoolVis}}">
+                        <Button Style="{StaticResource IconButtonStyle}" MinWidth="34" MinHeight="34" Padding="5" Margin="0,0,4,0"
+                                Command="{Binding EyedropperCommand}" ToolTip="Contagocce: prendi un colore dalla pagina (Esc per annullare)">
+                            <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconEyedropper}" />
+                        </Button>
+                        <ItemsControl ItemsSource="{Binding Palette}" ItemTemplate="{StaticResource SwatchTemplate}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                        <Button Command="{Binding PickColorCommand}" Cursor="Hand" Focusable="False" Width="32" Height="40"
+                                ToolTip="Colore personalizzato…">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Grid Background="Transparent">
+                                        <Ellipse x:Name="Dot" Width="22" Height="22" StrokeThickness="0">
+                                            <Ellipse.Fill>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                    <GradientStop Color="#FFE5484D" Offset="0" />
+                                                    <GradientStop Color="#FFFACC15" Offset="0.33" />
+                                                    <GradientStop Color="#FF22C55E" Offset="0.55" />
+                                                    <GradientStop Color="#FF3B82F6" Offset="0.78" />
+                                                    <GradientStop Color="#FF7C3AED" Offset="1" />
+                                                </LinearGradientBrush>
+                                            </Ellipse.Fill>
+                                        </Ellipse>
+                                        <Ellipse Width="12" Height="12" Fill="White" />
+                                        <Path Data="M0,4 L8,4 M4,0 L4,8" Stroke="#FF1B1F2A" StrokeThickness="1.6" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Dot" Property="Width" Value="25" />
+                                            <Setter TargetName="Dot" Property="Height" Value="25" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding ShowWidthControls, Converter={StaticResource BoolVis}}">
+                        <Rectangle Style="{StaticResource BarSeparator}" />
+                        <ItemsControl ItemsSource="{Binding WidthPresets}" ItemTemplate="{StaticResource WidthTemplate}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                        <Slider x:Name="WidthSlider" Style="{StaticResource ThinSlider}" Width="120" Margin="10,0,6,0"
+                                Minimum="0.25" Maximum="{Binding WidthMaximum}" SmallChange="0.25" LargeChange="1"
+                                Value="{Binding CurrentWidth}" ToolTip="Spessore" />
+                        <TextBlock Text="{Binding CurrentWidthText}" Style="{StaticResource BarLabel}" MinWidth="48" />
+                    </StackPanel>
+
+                    <!-- penne preferite, forme automatiche, righello -->
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding IsInkTool, Converter={StaticResource BoolVis}}">
+                        <Rectangle Style="{StaticResource BarSeparator}" />
+                        <ItemsControl ItemsSource="{Binding Favorites}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:FavoriteItem}">
+                                    <Button Style="{StaticResource IconButtonStyle}" MinWidth="30" Padding="3" ToolTip="{Binding Tip}"
+                                            Command="{Binding DataContext.UseFavoriteCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}" MouseRightButtonUp="Favorite_RightClick">
+                                        <Grid Width="22" Height="22">
+                                            <Ellipse Width="{Binding Dot}" Height="{Binding Dot}" Fill="{Binding Brush}" />
+                                            <Ellipse Width="22" Height="22" Stroke="#33000000" StrokeThickness="1" />
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Style="{StaticResource IconButtonStyle}" MinWidth="30" Command="{Binding AddFavoriteCommand}"
+                                ToolTip="Aggiungi la penna attuale (tipo, colore, spessore) ai preferiti">
+                            <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconPlus}" />
+                        </Button>
+                        <ToggleButton Style="{StaticResource ToggleIconButton}" IsChecked="{Binding RecognizeShapes}" Margin="6,0,0,0"
+                                      ToolTip="Forme automatiche: cerchi, rettangoli, triangoli e linee disegnati a mano diventano precisi">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconShapes}" />
+                        </ToggleButton>
+                        <ToggleButton Style="{StaticResource ToggleIconButton}" IsChecked="{Binding ShowRuler}"
+                                      ToolTip="Righello e goniometro: scrivi lungo il bordo per linee perfette">
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconRuler}" />
+                        </ToggleButton>
+                    </StackPanel>
+
+                    <!-- laser -->
+                    <StackPanel Orientation="Horizontal" Margin="10,0,0,0" Visibility="{Binding IsLaserTool, Converter={StaticResource BoolVis}}">
+                        <Border Background="{StaticResource HoverBrush}" CornerRadius="10" Padding="3">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Content="Punto" GroupName="LaserMode" Style="{StaticResource SegmentRadio}" IsChecked="{Binding IsLaserDot}"
+                                             ToolTip="Un punto luminoso segue la penna o il mouse; tenendo premuto lascia una scia breve" />
+                                <RadioButton Content="Scia" GroupName="LaserMode" Style="{StaticResource SegmentRadio}" IsChecked="{Binding IsLaserTrail}"
+                                             ToolTip="Quello che tracci resta visibile 3 secondi: utile per cerchiare o sottolineare" />
+                                <RadioButton Content="Riflettore" GroupName="LaserMode" Style="{StaticResource SegmentRadio}" IsChecked="{Binding IsLaserSpotlight}"
+                                             ToolTip="Oscura la pagina tranne un cerchio attorno al puntatore" />
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Text="Nulla viene salvato nel PDF" Style="{StaticResource BarLabel}" Margin="12,0,0,0" />
+                    </StackPanel>
+
+                    <!-- lazo: scrittura in testo -->
+                    <StackPanel Orientation="Horizontal" Margin="10,0,0,0" Visibility="{Binding IsLasso, Converter={StaticResource BoolVis}}">
+                        <Button Style="{StaticResource SecondaryButton}" Padding="10,4" Command="{Binding InkToTextCommand}"
+                                ToolTip="Riconosce la scrittura selezionata e la trasforma in una casella di testo">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconTextBox}" />
+                                <TextBlock Text="Converti in testo" Margin="6,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource SecondaryButton}" Padding="10,4" Margin="6,0,0,0" Command="{Binding SelectAllInkCommand}"
+                                ToolTip="Seleziona tutti i tratti della pagina corrente">
+                            <TextBlock Text="Seleziona tutto" VerticalAlignment="Center" FontSize="12" />
+                        </Button>
+                        <Button Style="{StaticResource SecondaryButton}" Padding="10,4" Margin="6,0,0,0" Command="{Binding SelectSameColorCommand}"
+                                ToolTip="Seleziona tutti i tratti dello stesso colore della selezione (o del colore attivo)">
+                            <TextBlock Text="Stesso colore" VerticalAlignment="Center" FontSize="12" />
+                        </Button>
+                    </StackPanel>
+
+                    <!-- misure -->
+                    <StackPanel Orientation="Horizontal" Margin="10,0,0,0" Visibility="{Binding IsMeasureTool, Converter={StaticResource BoolVis}}">
+                        <Border Background="{StaticResource HoverBrush}" CornerRadius="10" Padding="3">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Content="Distanza" GroupName="MeasureMode" Style="{StaticResource SegmentRadio}" IsChecked="{Binding IsMeasureDistance}" />
+                                <RadioButton Content="Perimetro" GroupName="MeasureMode" Style="{StaticResource SegmentRadio}" IsChecked="{Binding IsMeasurePerimeter}" />
+                                <RadioButton Content="Area" GroupName="MeasureMode" Style="{StaticResource SegmentRadio}" IsChecked="{Binding IsMeasureArea}" />
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Text="Scala" Style="{StaticResource BarLabel}" Margin="12,0,6,0" />
+                        <ComboBox IsEditable="True" Width="90" Height="30" VerticalContentAlignment="Center"
+                                  ItemsSource="{Binding Source={x:Static vm:MainViewModel.MeasureScales}}"
+                                  Text="{Binding MeasureScaleText, UpdateSourceTrigger=LostFocus}" ToolTip="Scala del disegno (puoi scriverla, es. 1:75)" />
+                        <ComboBox Width="60" Height="30" Margin="6,0,0,0" VerticalContentAlignment="Center"
+                                  ItemsSource="{Binding Source={x:Static vm:MainViewModel.MeasureUnits}}" SelectedItem="{Binding MeasureUnit}" />
+                        <Button Content="Esporta" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Padding="10,4"
+                                Click="ExportMeasures_Click" ToolTip="Elenco e totali delle misure in un file per Excel" />
+                        <Button Content="Calibra" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Padding="10,4"
+                                Command="{Binding CalibrateCommand}"
+                                ToolTip="Seleziona una misura di lunghezza nota e indica la lunghezza reale: S-PDF Note ricava la scala" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding IsEraser, Converter={StaticResource BoolVis}}">
+                        <Border Background="{StaticResource HoverBrush}" CornerRadius="10" Padding="3">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Content="Tratto intero" GroupName="EraserMode" Style="{StaticResource SegmentRadio}"
+                                             IsChecked="{Binding IsStrokeEraser}" />
+                                <RadioButton Content="Parziale" GroupName="EraserMode" Style="{StaticResource SegmentRadio}"
+                                             IsChecked="{Binding IsPointEraser}" />
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Text="Cancella" Style="{StaticResource BarLabel}" Margin="16,0,8,0" />
+                        <ComboBox SelectedIndex="{Binding EraserFilterIndex}" Width="150" VerticalAlignment="Center"
+                                  ToolTip="Limita la gomma a un tipo di tratto: il resto resta intatto">
+                            <ComboBoxItem Content="Tutto" />
+                            <ComboBoxItem Content="Solo evidenziatore" />
+                            <ComboBoxItem Content="Solo penne e matite" />
+                            <ComboBoxItem Content="Solo il colore attivo" />
+                        </ComboBox>
+                        <TextBlock Text="Dimensione" Style="{StaticResource BarLabel}" Margin="16,0,8,0" />
+                        <Slider Style="{StaticResource ThinSlider}" Width="120" Minimum="4" Maximum="60" Value="{Binding EraserSize}" />
+                        <TextBlock Text="{Binding EraserSizeText}" Style="{StaticResource BarLabel}" Margin="8,0,0,0" MinWidth="40" />
+                    </StackPanel>
+
+                    <!-- testo -->
+                    <Border Background="{StaticResource HoverBrush}" CornerRadius="10" Padding="3" Margin="10,0,0,0"
+                            Visibility="{Binding IsTextTool, Converter={StaticResource BoolVis}}">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton Content="Evidenzia" GroupName="TextMode" Style="{StaticResource SegmentRadio}"
+                                         IsChecked="{Binding TextMode, Converter={StaticResource EnumBool}, ConverterParameter={x:Static vm:TextToolMode.Highlight}}" />
+                            <RadioButton Content="Sottolinea" GroupName="TextMode" Style="{StaticResource SegmentRadio}"
+                                         IsChecked="{Binding TextMode, Converter={StaticResource EnumBool}, ConverterParameter={x:Static vm:TextToolMode.Underline}}" />
+                            <RadioButton Content="Barra" GroupName="TextMode" Style="{StaticResource SegmentRadio}"
+                                         IsChecked="{Binding TextMode, Converter={StaticResource EnumBool}, ConverterParameter={x:Static vm:TextToolMode.StrikeOut}}" />
+                            <RadioButton Content="Copia" GroupName="TextMode" Style="{StaticResource SegmentRadio}"
+                                         IsChecked="{Binding TextMode, Converter={StaticResource EnumBool}, ConverterParameter={x:Static vm:TextToolMode.Copy}}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- forme -->
+                    <StackPanel Orientation="Horizontal" Margin="10,0,0,0" Visibility="{Binding IsShapeTool, Converter={StaticResource BoolVis}}">
+                        <Border Background="{StaticResource HoverBrush}" CornerRadius="10" Padding="3">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Content="Rettangolo" GroupName="ShapeKind" Style="{StaticResource SegmentRadio}"
+                                             IsChecked="{Binding ShapeKind, Converter={StaticResource EnumBool}, ConverterParameter={x:Static ann:ShapeType.Rectangle}}" />
+                                <RadioButton Content="Ellisse" GroupName="ShapeKind" Style="{StaticResource SegmentRadio}"
+                                             IsChecked="{Binding ShapeKind, Converter={StaticResource EnumBool}, ConverterParameter={x:Static ann:ShapeType.Ellipse}}" />
+                                <RadioButton Content="Linea" GroupName="ShapeKind" Style="{StaticResource SegmentRadio}"
+                                             IsChecked="{Binding ShapeKind, Converter={StaticResource EnumBool}, ConverterParameter={x:Static ann:ShapeType.Line}}" />
+                                <RadioButton Content="Freccia" GroupName="ShapeKind" Style="{StaticResource SegmentRadio}"
+                                             IsChecked="{Binding ShapeKind, Converter={StaticResource EnumBool}, ConverterParameter={x:Static ann:ShapeType.Arrow}}" />
+                                <RadioButton Content="Nuvola" GroupName="ShapeKind" Style="{StaticResource SegmentRadio}" ToolTip="Nuvola di revisione"
+                                             IsChecked="{Binding ShapeKind, Converter={StaticResource EnumBool}, ConverterParameter={x:Static ann:ShapeType.Cloud}}" />
+                                <RadioButton Content="Quota" GroupName="ShapeKind" Style="{StaticResource SegmentRadio}" ToolTip="Quota con la misura alla scala dello strumento Misura"
+                                             IsChecked="{Binding ShapeKind, Converter={StaticResource EnumBool}, ConverterParameter={x:Static ann:ShapeType.Dimension}}" />
+                                <RadioButton Content="Richiamo" GroupName="ShapeKind" Style="{StaticResource SegmentRadio}" ToolTip="Freccia con testo: trascina dal punto da indicare verso dove scrivere"
+                                             IsChecked="{Binding ShapeKind, Converter={StaticResource EnumBool}, ConverterParameter={x:Static ann:ShapeType.Callout}}" />
+                                <RadioButton Content="N°" GroupName="ShapeKind" Style="{StaticResource SegmentRadio}" ToolTip="Marcatore numerato progressivo: tocca la pagina"
+                                             IsChecked="{Binding ShapeKind, Converter={StaticResource EnumBool}, ConverterParameter={x:Static ann:ShapeType.Marker}}" />
+                            </StackPanel>
+                        </Border>
+                        <ToggleButton Style="{StaticResource ToggleIconButton}" IsChecked="{Binding ShapeFilled}" Margin="6,0,0,0"
+                                      MinHeight="34" Padding="8,4" ToolTip="Riempimento trasparente per rettangoli ed ellissi">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconFill}" />
+                                <TextBlock Text="Riempi" Margin="4,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                            </StackPanel>
+                        </ToggleButton>
+                    </StackPanel>
+
+                    <!-- casella di testo -->
+                    <StackPanel Orientation="Horizontal" Margin="10,0,0,0" Visibility="{Binding IsTextBoxTool, Converter={StaticResource BoolVis}}">
+                        <TextBlock Text="Dimensione" Style="{StaticResource BarLabel}" Margin="0,0,8,0" />
+                        <Slider Style="{StaticResource ThinSlider}" Width="110" Minimum="6" Maximum="48" SmallChange="1"
+                                IsSnapToTickEnabled="True" TickFrequency="1" Value="{Binding TextBoxFontSize}" />
+                        <TextBlock Text="{Binding TextBoxFontSizeText}" Style="{StaticResource BarLabel}" Margin="8,0,8,0" MinWidth="40" />
+                        <ToggleButton Style="{StaticResource ToggleIconButton}" IsChecked="{Binding TextBoxBold}" MinHeight="34" Padding="6,4"
+                                      ToolTip="Grassetto">
+                            <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconBold}" />
+                        </ToggleButton>
+                    </StackPanel>
+
+                    <!-- oggetto selezionato (immagini incollate, timbri, forme...) -->
+                    <StackPanel Orientation="Horizontal" Margin="4,0,0,0" Visibility="{Binding HasSelectedObject, Converter={StaticResource BoolVis}}">
+                        <ToggleButton Style="{StaticResource ToggleIconButton}" IsChecked="{Binding SelectedIsLocked, Mode=OneWay}"
+                                      Command="{Binding ToggleLockCommand}" MinHeight="34" Padding="8,4"
+                                      ToolTip="Blocca posizione e dimensioni: puoi scriverci sopra senza spostarlo">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconLock}" />
+                                <TextBlock Text="{Binding LockLabel}" Margin="4,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                            </StackPanel>
+                        </ToggleButton>
+                        <Button Style="{StaticResource SmallTextButton}" Command="{Binding RotateSelectedCommand}" ToolTip="Ruota di 90° in senso orario (oppure trascina la maniglia tonda)"
+                                Visibility="{Binding SelectedCanRotate, Converter={StaticResource BoolVis}}">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconRotate}" />
+                                <TextBlock Text="Ruota 90°" Margin="4,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource SmallTextButton}" Command="{Binding RemoveBackgroundCommand}" ToolTip="Rende trasparente un colore dell'immagine"
+                                Visibility="{Binding SelectedIsImage, Converter={StaticResource BoolVis}}">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconWand}" />
+                                <TextBlock Text="Rimuovi sfondo" Margin="4,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource SmallTextButton}" Command="{Binding BringToFrontCommand}" ToolTip="Porta sopra gli altri oggetti">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconFront}" />
+                                <TextBlock Text="Primo piano" Margin="4,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource SmallTextButton}" Command="{Binding SendToBackCommand}" ToolTip="Porta sotto gli altri oggetti">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconBack}" />
+                                <TextBlock Text="Sfondo" Margin="4,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource SmallTextButton}" Command="{Binding CopyCommand}" ToolTip="Copia (Ctrl+C)">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconCopy}" />
+                                <TextBlock Text="Copia" Margin="4,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource SmallTextButton}" Command="{Binding DeleteObjectCommand}" ToolTip="Elimina (Canc)">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconTrash}" />
+                                <TextBlock Text="Elimina" Margin="4,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+
+                    <!-- timbri e firme -->
+                    <StackPanel Orientation="Horizontal" Margin="4,0,0,0" Visibility="{Binding IsStampTool, Converter={StaticResource BoolVis}}">
+                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" MaxWidth="560"
+                                      PanningMode="HorizontalOnly">
+                            <ItemsControl ItemsSource="{Binding StampItems}" ItemTemplate="{StaticResource StampChipTemplate}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </ScrollViewer>
+                        <Button Style="{StaticResource SmallTextButton}" Command="{Binding AddTextStampCommand}" ToolTip="Nuovo timbro di testo">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconPlus}" />
+                                <TextBlock Text="Testo" Margin="2,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource SmallTextButton}" Command="{Binding AddImageStampCommand}" ToolTip="Nuovo timbro da immagine PNG/JPG">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconImage}" />
+                                <TextBlock Text="Immagine" Margin="4,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                            </StackPanel>
+                        </Button>
+                        <Rectangle Style="{StaticResource BarSeparator}" />
+                        <ItemsControl ItemsSource="{Binding SignatureItems}" ItemTemplate="{StaticResource StampChipTemplate}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                        <Button Style="{StaticResource SmallTextButton}" Command="{Binding UnlockSignaturesCommand}" ToolTip="Le firme salvate sono protette da password"
+                                Visibility="{Binding SignaturesLocked, Converter={StaticResource BoolVis}}">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconLock}" />
+                                <TextBlock Text="Le mie firme" Margin="4,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource SmallTextButton}" Command="{Binding AddSignatureCommand}" ToolTip="Disegna una nuova firma grafica">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconSignature}" />
+                                <TextBlock Text="Nuova firma" Margin="4,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+
+                    <TextBlock x:Name="ToolHintText" Text="{Binding ToolHint}" Style="{StaticResource BarLabel}" Margin="16,0,0,0"
+                               TextTrimming="CharacterEllipsis" MaxWidth="460"
+                               Visibility="{Binding HasSelectedObject, Converter={StaticResource BoolVis}, ConverterParameter=invert}" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- ================================================================ area centrale -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- miniature -->
+            <Border Grid.Column="0" Width="{Binding SidePanelWidth}" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0"
+                    Visibility="{Binding ShowThumbnailPanel, Converter={StaticResource BoolVis}}">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" Background="{StaticResource HoverBrush}" CornerRadius="10" Padding="3" Margin="8,10,8,2">
+                        <UniformGrid Columns="4">
+                            <RadioButton GroupName="SideTab" Style="{StaticResource SegmentRadio}" IsChecked="{Binding IsSidePages}" ToolTip="Pagine" HorizontalContentAlignment="Center">
+                                <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconSidebar}" />
+                            </RadioButton>
+                            <RadioButton GroupName="SideTab" Style="{StaticResource SegmentRadio}" IsChecked="{Binding IsSideOutline}" ToolTip="Indice e segnalibri" HorizontalContentAlignment="Center">
+                                <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconMenu}" />
+                            </RadioButton>
+                            <RadioButton GroupName="SideTab" Style="{StaticResource SegmentRadio}" IsChecked="{Binding IsSideAnnotations}" ToolTip="Elenco annotazioni" HorizontalContentAlignment="Center">
+                                <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconNote}" />
+                            </RadioButton>
+                            <RadioButton GroupName="SideTab" Style="{StaticResource SegmentRadio}" IsChecked="{Binding IsSideAttachments}" ToolTip="Allegati" HorizontalContentAlignment="Center">
+                                <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconAttach}" />
+                            </RadioButton>
+                        </UniformGrid>
+                    </Border>
+                    <Grid>
+                    <!-- pagine -->
+                    <DockPanel Visibility="{Binding IsSidePages, Converter={StaticResource BoolVis}}">
+                    <Grid DockPanel.Dock="Top" Margin="16,12,12,6">
+                        <TextBlock Text="Pagine" FontWeight="SemiBold" Foreground="{StaticResource InkTextBrush}" VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <ToggleButton Style="{StaticResource ToggleIconButton}" IsChecked="{Binding PageSelectMode}" MinHeight="26" Padding="8,2"
+                                          FontSize="11" Margin="0,0,8,0" Content="Seleziona"
+                                          ToolTip="Seleziona più pagine toccandole (con la tastiera: Maiusc + clic per un intervallo, Ctrl + clic per aggiungere)" />
+                            <TextBlock Text="{Binding PageCount}" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
+                    <!-- barra della selezione multipla -->
+                    <Border DockPanel.Dock="Top" Margin="8,0,8,6" Padding="8,6" CornerRadius="10" Background="{StaticResource BrandSoftBrush}"
+                            Visibility="{Binding HasPageSelection, Converter={StaticResource BoolVis}}">
+                        <StackPanel>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource IconButtonStyle}" MinWidth="24" MinHeight="24" Padding="3"
+                                        Click="ClearPageSelection_Click" ToolTip="Togli la selezione (Esc)">
+                                    <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconClose}" />
+                                </Button>
+                                <TextBlock Text="{Binding PageSelectionText}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
+                                           Foreground="{StaticResource InkTextBrush}" TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+                            <WrapPanel Margin="0,4,0,0">
+                                <Button Style="{StaticResource IconButtonStyle}" MinWidth="30" MinHeight="30" Padding="4" Click="SelRotateLeft_Click" ToolTip="Ruota a sinistra">
+                                    <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconRotateLeft}" />
+                                </Button>
+                                <Button Style="{StaticResource IconButtonStyle}" MinWidth="30" MinHeight="30" Padding="4" Click="SelRotateRight_Click" ToolTip="Ruota a destra">
+                                    <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconRotate}" />
+                                </Button>
+                                <Button Style="{StaticResource IconButtonStyle}" MinWidth="30" MinHeight="30" Padding="4" Click="SelShare_Click" ToolTip="Condividi le pagine selezionate">
+                                    <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconShare}" />
+                                </Button>
+                                <Button Style="{StaticResource IconButtonStyle}" MinWidth="30" MinHeight="30" Padding="4" Click="SelDelete_Click" ToolTip="Elimina le pagine selezionate">
+                                    <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconTrash}" />
+                                </Button>
+                                <Button x:Name="SelMoreButton" Style="{StaticResource IconButtonStyle}" MinWidth="30" MinHeight="30" Padding="4" Click="SelMore_Click" ToolTip="Altre azioni: sposta, estrai, appiattisci…">
+                                    <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconMenu}" />
+                                </Button>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                    <Button DockPanel.Dock="Bottom" Style="{StaticResource SecondaryButton}" Margin="12" Padding="10,8"
+                            Command="{Binding AddPageCommand}" ToolTip="Aggiungi una pagina in fondo">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconAddPage}" />
+                            <TextBlock Text="Aggiungi pagina" Margin="6,0,0,0" VerticalAlignment="Center" FontSize="13" />
+                        </StackPanel>
+                    </Button>
+                    <ListBox x:Name="ThumbList" ItemsSource="{Binding Pages}" BorderThickness="0" Background="Transparent"
+                             ItemContainerStyle="{StaticResource PlainItem}"
+                             VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:PageViewModel}">
+                                <Border x:Name="Card" Margin="0,6" Padding="4" CornerRadius="8" Background="Transparent"
+                                        BorderThickness="2" BorderBrush="Transparent" Cursor="Hand"
+                                        MouseRightButtonUp="Thumb_ContextMenu" MouseLeftButtonUp="Thumb_Click"
+                                        Stylus.IsPressAndHoldEnabled="True">
+                                    <StackPanel>
+                                        <Border Background="White" BorderBrush="#D9DDE7" BorderThickness="1" HorizontalAlignment="Center">
+                                            <Grid Width="120">
+                                                <Viewbox Width="120" Stretch="Uniform">
+                                                    <Rectangle Height="{Binding HeightPt}" Width="{Binding WidthPt}" Fill="White" />
+                                                </Viewbox>
+                                                <Image Source="{Binding Thumbnail}" Width="120" Stretch="Uniform"
+                                                       RenderOptions.BitmapScalingMode="HighQuality" Loaded="Thumb_Loaded" />
+                                                <!-- appunti e annotazioni di S-PDF sopra l'anteprima (si aggiornano mentre scrivi) -->
+                                                <Viewbox Width="120" Stretch="Uniform" IsHitTestVisible="False">
+                                                    <Grid Width="{Binding WidthPt}" Height="{Binding HeightPt}" ClipToBounds="True">
+                                                        <views:AnnotationLayer IsThumbnail="True" />
+                                                        <InkPresenter Strokes="{Binding Strokes}" />
+                                                    </Grid>
+                                                </Viewbox>
+                                                <!-- spunta della selezione multipla -->
+                                                <Border x:Name="SelBadge" Width="22" Height="22" CornerRadius="11" Background="{StaticResource BrandBrush}"
+                                                        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0" Visibility="Collapsed"
+                                                        BorderBrush="White" BorderThickness="1.5" IsHitTestVisible="False">
+                                                    <Path Data="M0,4 L3,7 L9,0" Stroke="White" StrokeThickness="1.8" StrokeStartLineCap="Round"
+                                                          StrokeEndLineCap="Round" StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+                                        <Grid Margin="0,2,0,0">
+                                            <TextBlock Text="{Binding Number}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                       FontSize="12" Foreground="{StaticResource MutedBrush}" />
+                                            <Button HorizontalAlignment="Right" Style="{StaticResource IconButtonStyle}" MinWidth="28" MinHeight="24"
+                                                    Padding="2" Click="ThumbMenu_Click" ToolTip="Ruota, sposta, inserisci, estrai, elimina">
+                                                <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconMenu}" />
+                                            </Button>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                        <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource BrandBrush}" />
+                                        <Setter TargetName="Card" Property="Background" Value="{StaticResource BrandSoftBrush}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                        <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource BrandBrush}" />
+                                        <Setter TargetName="Card" Property="Background" Value="{StaticResource BrandSoftBrush}" />
+                                        <Setter TargetName="SelBadge" Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    </DockPanel>
+
+                    <!-- indice -->
+                    <DockPanel Visibility="{Binding IsSideOutline, Converter={StaticResource BoolVis}}">
+                        <Grid DockPanel.Dock="Top" Margin="16,10,12,6">
+                            <TextBlock Text="Indice" FontWeight="SemiBold" Foreground="{StaticResource InkTextBrush}" />
+                        </Grid>
+                        <Button DockPanel.Dock="Bottom" Style="{StaticResource SecondaryButton}" Margin="12" Padding="10,8"
+                                Click="AddBookmark_Click" ToolTip="Nuovo segnalibro alla pagina corrente">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconPlus}" />
+                                <TextBlock Text="Segnalibro qui" Margin="6,0,0,0" VerticalAlignment="Center" FontSize="13" />
+                            </StackPanel>
+                        </Button>
+                        <Grid>
+                            <TextBlock Text="Il documento non ha un indice. Aggiungi segnalibri per ritrovare in fretta le pagine importanti."
+                                       TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="16,8"
+                                       Visibility="{Binding HasOutline, Converter={StaticResource BoolVis}, ConverterParameter=invert}" />
+                            <ListBox x:Name="OutlineList" ItemsSource="{Binding Outline}" BorderThickness="0" Background="Transparent"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemContainerStyle="{StaticResource PlainItem}">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:OutlineRow}">
+                                        <Border Padding="12,7" Background="Transparent" Cursor="Hand" MouseLeftButtonUp="OutlineRow_Click"
+                                                MouseRightButtonUp="OutlineRow_Menu">
+                                            <DockPanel Margin="{Binding Indent}">
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding PageLabel}" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="8,0,0,0" />
+                                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" FontSize="13" Foreground="{StaticResource InkTextBrush}" />
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Grid>
+                    </DockPanel>
+
+                    <!-- annotazioni -->
+                    <DockPanel Visibility="{Binding IsSideAnnotations, Converter={StaticResource BoolVis}}">
+                        <StackPanel DockPanel.Dock="Top" Margin="12,10,12,6">
+                            <Grid>
+                                <TextBlock Text="Annotazioni" FontWeight="SemiBold" Foreground="{StaticResource InkTextBrush}" />
+                                <TextBlock Text="{Binding AnnotationCountText}" Foreground="{StaticResource MutedBrush}" FontSize="12" HorizontalAlignment="Right" />
+                            </Grid>
+                            <ComboBox ItemsSource="{Binding Source={x:Static vm:MainViewModel.AnnotationKinds}}" SelectedIndex="{Binding AnnotationKindFilter}"
+                                      Height="30" Margin="0,8,0,0" FontSize="12" />
+                            <ComboBox ItemsSource="{Binding AnnotationAuthors}" SelectedItem="{Binding AnnotationAuthorFilter}"
+                                      Height="30" Margin="0,6,0,0" FontSize="12" />
+                            <Grid Margin="0,10,0,0">
+                                <TextBlock Text="Tag" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource InkTextBrush}" VerticalAlignment="Center" />
+                                <Button HorizontalAlignment="Right" Style="{StaticResource SecondaryButton}" Padding="8,2" FontSize="11"
+                                        Content="Leggi scrittura" Command="{Binding ScanTagsCommand}"
+                                        ToolTip="Legge la scrittura a mano di tutte le pagine per trovare i #tag (es. #dafare, #verifica)" />
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding Tags}" Margin="0,4,0,0">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:TagChip}">
+                                        <ToggleButton Content="{Binding Label}" IsChecked="{Binding IsActive, Mode=OneWay}" Margin="0,0,4,4" Padding="8,2"
+                                                      FontSize="11" Cursor="Hand" BorderThickness="1" BorderBrush="{StaticResource BorderBrush}"
+                                                      Command="{Binding DataContext.TagClickCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                      CommandParameter="{Binding}" ToolTip="Filtra le annotazioni e cerca il tag nel documento" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                        <Button DockPanel.Dock="Bottom" Style="{StaticResource SecondaryButton}" Margin="12" Padding="10,8"
+                                Command="{Binding ExportAnnotationsCommand}" ToolTip="Esporta l'elenco in un file per Excel (CSV)">
+                            <TextBlock Text="Esporta elenco (Excel)" FontSize="13" />
+                        </Button>
+                        <ListBox ItemsSource="{Binding AnnotationList}" BorderThickness="0" Background="Transparent"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemContainerStyle="{StaticResource PlainItem}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:AnnotationRow}">
+                                    <Border Padding="12,8" Margin="6,2" CornerRadius="8" Background="Transparent" Cursor="Hand"
+                                            BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" MouseLeftButtonUp="AnnotationRow_Click">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Info}" FontSize="11" Foreground="{StaticResource MutedBrush}" />
+                                            <TextBlock Text="{Binding Text}" FontSize="13" Foreground="{StaticResource InkTextBrush}" TextWrapping="Wrap"
+                                                       MaxHeight="56" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+
+                    <!-- allegati -->
+                    <DockPanel Visibility="{Binding IsSideAttachments, Converter={StaticResource BoolVis}}">
+                        <TextBlock DockPanel.Dock="Top" Text="Allegati" FontWeight="SemiBold" Foreground="{StaticResource InkTextBrush}" Margin="16,10,12,6" />
+                        <Button DockPanel.Dock="Bottom" Style="{StaticResource SecondaryButton}" Margin="12" Padding="10,8" Click="AddAttachment_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconAttach}" />
+                                <TextBlock Text="Allega un file" Margin="6,0,0,0" VerticalAlignment="Center" FontSize="13" />
+                            </StackPanel>
+                        </Button>
+                        <Grid>
+                            <TextBlock Text="Nessun file allegato. Puoi allegare al PDF fogli di calcolo, disegni, foto o altri documenti."
+                                       TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="16,8"
+                                       Visibility="{Binding HasAttachments, Converter={StaticResource BoolVis}, ConverterParameter=invert}" />
+                            <ListBox ItemsSource="{Binding Attachments}" BorderThickness="0" Background="Transparent"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemContainerStyle="{StaticResource PlainItem}">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Padding="12,8" Margin="6,2" CornerRadius="8" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                                                Background="Transparent" Cursor="Hand" MouseLeftButtonUp="Attachment_Click" MouseRightButtonUp="Attachment_Menu"
+                                                ToolTip="Tocca per aprire; tasto destro o tieni premuto per salvare o togliere">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding FileName}" FontSize="13" Foreground="{StaticResource InkTextBrush}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Size, StringFormat='{}{0:N0} byte'}" FontSize="11" Foreground="{StaticResource MutedBrush}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Grid>
+                    </DockPanel>
+                    </Grid>
+                </DockPanel>
+            </Border>
+
+            <!-- pagine -->
+            <ListBox x:Name="PagesList" Grid.Column="1" ItemsSource="{Binding Pages}"
+                     ItemContainerStyle="{StaticResource PlainItem}"
+                     Background="{StaticResource CanvasBrush}" BorderThickness="0" Padding="0,8"
+                     HorizontalContentAlignment="Center" FocusVisualStyle="{x:Null}"
+                     VirtualizingPanel.IsVirtualizing="True"
+                     VirtualizingPanel.VirtualizationMode="Standard"
+                     VirtualizingPanel.ScrollUnit="Pixel"
+                     VirtualizingPanel.CacheLength="1,1"
+                     VirtualizingPanel.CacheLengthUnit="Item"
+                     ScrollViewer.CanContentScroll="True"
+                     ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                     ScrollViewer.PanningMode="Both"
+                     Visibility="{Binding HasDocument, Converter={StaticResource BoolVis}}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:PageViewModel}">
+                        <views:PageView />
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <!-- righello e goniometro -->
+            <views:RulerOverlay x:Name="Ruler" Grid.Column="1"
+                                Visibility="{Binding ShowRuler, Converter={StaticResource BoolVis}}" />
+
+            <!-- schermata iniziale -->
+            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto"
+                          Visibility="{Binding HasDocument, Converter={StaticResource BoolVis}, ConverterParameter=invert}">
+                <Border Background="{StaticResource SurfaceBrush}" CornerRadius="20" Padding="40,36" MaxWidth="720" MinWidth="360" HorizontalAlignment="Center"
+                        VerticalAlignment="Center" Margin="24" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                    <StackPanel>
+                        <Image Source="/Assets/spdf.png" Width="88" Height="88" HorizontalAlignment="Left"
+                               RenderOptions.BitmapScalingMode="HighQuality" />
+                        <TextBlock Text="Leggi, annota e scrivi a mano sui tuoi PDF" FontFamily="{StaticResource DisplayFont}"
+                                   FontSize="26" FontWeight="SemiBold" Foreground="{StaticResource InkTextBrush}"
+                                   TextWrapping="Wrap" Margin="0,20,0,6" />
+                        <TextBlock Text="Penne sensibili alla pressione, evidenziatori e appunti su pagine nuove. Le annotazioni restano visibili anche in Acrobat."
+                                   Foreground="{StaticResource MutedBrush}" FontSize="14" TextWrapping="Wrap" LineHeight="21" />
+                        <WrapPanel Orientation="Horizontal" Margin="0,24,0,0">
+                            <Button Style="{StaticResource PrimaryButton}" Command="{Binding OpenCommand}" Margin="0,0,10,10">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconOpen}" Stroke="White" />
+                                    <TextBlock Text="Apri un PDF" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource SecondaryButton}" Command="{Binding NewCommand}" Margin="0,0,10,10">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconNew}" />
+                                    <TextBlock Text="Nuovo quaderno" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource SecondaryButton}" Command="{Binding OpenNotebookCommand}" Margin="0,0,10,10"
+                                    ToolTip="{Binding NotebookFolderPath}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconOpen}" />
+                                    <TextBlock Text="Apri blocco appunti" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </WrapPanel>
+                        <TextBlock Text="oppure trascina qui un file PDF" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="2,2,0,0" />
+
+                        <!-- navigatore della cartella dei blocchi appunti -->
+                        <StackPanel Margin="0,26,0,0">
+                            <Grid Margin="12,0,0,6">
+                                <TextBlock Text="CARTELLA BLOCCHI APPUNTI" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" />
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <Button Style="{StaticResource SecondaryButton}" Padding="8,2" FontSize="11" Content="Su" Margin="0,0,4,0"
+                                            Command="{Binding BrowseUpCommand}" IsEnabled="{Binding CanBrowseUp}" ToolTip="Cartella superiore" />
+                                    <Button Style="{StaticResource SecondaryButton}" Padding="8,2" FontSize="11" Content="Nuova cartella"
+                                            Command="{Binding NewNotebookFolderCommand}" ToolTip="Crea una sottocartella qui (es. per cantiere o commessa)" />
+                                </StackPanel>
+                            </Grid>
+                            <Button Style="{StaticResource ListRowButton}" Command="{Binding BrowseHomeCommand}" ToolTip="{Binding BrowsePath}" Padding="12,4">
+                                <TextBlock Text="{Binding BrowseBreadcrumb}" FontSize="12" Foreground="{StaticResource BrandBrush}" TextTrimming="CharacterEllipsis" />
+                            </Button>
+                            <TextBlock Text="Cartella vuota: i blocchi che salvi qui compariranno in questo elenco." FontSize="12"
+                                       Foreground="{StaticResource MutedBrush}" Margin="12,4,0,0"
+                                       Visibility="{Binding HasNotebookEntries, Converter={StaticResource BoolVis}, ConverterParameter=invert}" />
+                            <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding NotebookEntries}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:FolderEntry}">
+                                            <Button Style="{StaticResource ListRowButton}"
+                                                    Command="{Binding DataContext.BrowseEntryCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    CommandParameter="{Binding}" ToolTip="{Binding FullPath}">
+                                                <DockPanel>
+                                                    <Path DockPanel.Dock="Left" Style="{StaticResource SmallIconPath}" Data="{StaticResource IconOpen}" Margin="0,0,10,0"
+                                                          Visibility="{Binding IsFolder, Converter={StaticResource BoolVis}}" />
+                                                    <Path DockPanel.Dock="Left" Style="{StaticResource SmallIconPath}" Data="{StaticResource IconNew}" Margin="0,0,10,0"
+                                                          Visibility="{Binding IsFolder, Converter={StaticResource BoolVis}, ConverterParameter=invert}" />
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding Info}" FontSize="11" Foreground="{StaticResource MutedBrush}" />
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </StackPanel>
+
+                        <StackPanel Margin="0,26,0,0" Visibility="{Binding RecentNotebooks.Count, Converter={x:Static views:CountToVisibility.Instance}}">
+                            <TextBlock Text="BLOCCHI APPUNTI RECENTI" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" Margin="12,0,0,6" />
+                            <ItemsControl ItemsSource="{Binding RecentNotebooks}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Style="{StaticResource ListRowButton}"
+                                                Command="{Binding DataContext.OpenRecentCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{Binding}" ToolTip="{Binding}">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Converter={StaticResource FileName}}" FontWeight="SemiBold"
+                                                           FontSize="13" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Converter={StaticResource Folder}}" FontSize="11"
+                                                           Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <StackPanel Margin="0,26,0,0" Visibility="{Binding RecentFiles.Count, Converter={x:Static views:CountToVisibility.Instance}}">
+                            <TextBlock Text="RECENTI" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" Margin="12,0,0,6" />
+                            <ItemsControl ItemsSource="{Binding RecentFiles}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Style="{StaticResource ListRowButton}"
+                                                Command="{Binding DataContext.OpenRecentCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{Binding}" ToolTip="{Binding}">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Converter={StaticResource FileName}}" FontWeight="SemiBold"
+                                                           FontSize="13" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Converter={StaticResource Folder}}" FontSize="11"
+                                                           Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </ScrollViewer>
+
+            <!-- attesa -->
+            <Grid Grid.ColumnSpan="2" Background="{StaticResource OverlayBrush}" Visibility="{Binding IsBusy, Converter={StaticResource BoolVis}}">
+                <Border Background="{StaticResource SurfaceBrush}" CornerRadius="14" Padding="28,22" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                    <StackPanel>
+                        <TextBlock Text="{Binding BusyText}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource InkTextBrush}"
+                                   HorizontalAlignment="Center" />
+                        <ProgressBar IsIndeterminate="True" Height="4" Width="220" Margin="0,14,0,0"
+                                     Foreground="{StaticResource BrandBrush}" Background="{StaticResource HoverBrush}" BorderThickness="0" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- ================================================================ barra di stato -->
+        <Border Grid.Row="3" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="12,4"
+                Visibility="{Binding HasDocument, Converter={StaticResource BoolVis}}">
+            <Grid>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding DocumentName}" FontWeight="SemiBold" Foreground="{StaticResource InkTextBrush}"
+                               VerticalAlignment="Center" MaxWidth="360" TextTrimming="CharacterEllipsis" />
+                    <Border Background="#E8F5EC" CornerRadius="8" Padding="8,2" Margin="10,0,0,0"
+                            Visibility="{Binding HasSignatures, Converter={StaticResource BoolVis}}"
+                            ToolTip="Il documento contiene firme digitali. S-PDF Note salva in modo incrementale per non invalidarle.">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconShield}" Stroke="#1E7A3C" />
+                            <TextBlock Text="Firmato digitalmente" Foreground="#1E7A3C" FontSize="12" VerticalAlignment="Center" Margin="4,0,0,0" />
+                        </StackPanel>
+                    </Border>
+                    <Button Margin="10,0,0,0" Cursor="Hand" Command="{Binding ShowP7mCommand}"
+                            Visibility="{Binding IsFromP7m, Converter={StaticResource BoolVis}}"
+                            ToolTip="Documento estratto da un file firmato .p7m: tocca per vedere i firmatari">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border Background="#FFF4D6" CornerRadius="8" Padding="8,2">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconShield}" Stroke="#8A5A00" />
+                                        <TextBlock Text="{Binding P7mBadge}" Foreground="#8A5A00" FontSize="12" VerticalAlignment="Center" Margin="4,0,0,0" />
+                                    </StackPanel>
+                                </Border>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Button Style="{StaticResource IconButtonStyle}" Command="{Binding PrevPageCommand}" ToolTip="Pagina precedente" MinWidth="32" MinHeight="32" Padding="4">
+                        <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconChevronLeft}" />
+                    </Button>
+                    <TextBlock Text="Pagina" Style="{StaticResource BarLabel}" Margin="6,0" />
+                    <TextBox x:Name="PageBox" Style="{StaticResource RoundTextBox}" Width="48" Height="28" Padding="4,0"
+                             TextAlignment="Center" Text="{Binding CurrentPageNumber, Mode=OneWay}" KeyDown="PageBox_KeyDown" />
+                    <TextBlock Style="{StaticResource BarLabel}" Margin="6,0">
+                        <Run Text="di" /> <Run Text="{Binding PageCount, Mode=OneWay}" />
+                    </TextBlock>
+                    <Button Style="{StaticResource IconButtonStyle}" Command="{Binding NextPageCommand}" ToolTip="Pagina successiva" MinWidth="32" MinHeight="32" Padding="4">
+                        <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconChevronRight}" />
+                    </Button>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Border Background="#1B1F2A" CornerRadius="8" Padding="10,4" Margin="0,0,10,0"
+                            Visibility="{Binding StatusMessage, Converter={StaticResource NullVis}}">
+                        <TextBlock Text="{Binding StatusMessage}" Foreground="White" FontSize="12" />
+                    </Border>
+                    <ToggleButton x:Name="LockPageButton" IsChecked="{Binding PageLocked}" MinHeight="32" Padding="10,4" Margin="0,0,6,0"
+                                  IsEnabled="{Binding HasDocument}" Cursor="Hand"
+                                  ToolTip="Blocca pagina: impedisce scorrimento e zoom accidentali (dita, rotellina, Mano). Ritocca per sbloccare">
+                        <ToggleButton.Style>
+                            <Style TargetType="ToggleButton" BasedOn="{StaticResource ToggleIconButton}">
+                                <Style.Triggers>
+                                    <Trigger Property="IsChecked" Value="True">
+                                        <Setter Property="Background" Value="{StaticResource BrandBrush}" />
+                                        <Setter Property="Foreground" Value="White" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ToggleButton.Style>
+                        <Border CornerRadius="8" Padding="0" Background="Transparent">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconUnlock}"
+                                      Visibility="{Binding PageLocked, Converter={StaticResource BoolVis}, ConverterParameter=invert}" />
+                                <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconLock}"
+                                      Visibility="{Binding PageLocked, Converter={StaticResource BoolVis}}" />
+                                <TextBlock Text="{Binding PageLockText}" Margin="6,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                            </StackPanel>
+                        </Border>
+                    </ToggleButton>
+                    <ToggleButton Style="{StaticResource ToggleIconButton}" IsChecked="{Binding PenOnly}" MinHeight="32" Padding="10,4"
+                                  ToolTip="Solo penna: il dito scorre e non disegna">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconBallpoint}" />
+                            <TextBlock Text="Solo penna" Margin="6,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                        </StackPanel>
+                    </ToggleButton>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
