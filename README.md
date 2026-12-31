@@ -15,6 +15,10 @@ S-PDF Note is a free PDF editor for Windows 10/11, designed for the pen (Surface
 
 Annotations are saved as standard PDF annotations with appearance streams, so they are visible in every PDF reader.
 
+![Annotations](docs/screenshots/en/en-1-annotazioni.png)
+
+![Notebook](docs/screenshots/en/en-2-quaderno.png)
+
 ### Download
 
 - Microsoft Store: *S-PDF Note*
