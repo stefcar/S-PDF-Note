@@ -1,4 +1,5 @@
 using System.Windows;
+using SPdf.Core;
 
 namespace SPdf.App.Views;
 
@@ -12,6 +13,8 @@ public partial class TextEditWindow : Window
     public TextEditWindow(string heading, string subHeading, string text, bool showFormat, double fontSize = 12, bool bold = false)
     {
         InitializeComponent();
+        // correttore ortografico nella lingua dell'interfaccia
+        Editor.Language = System.Windows.Markup.XmlLanguage.GetLanguage(L.WindowsTag);
         Title = heading;
         Heading.Text = heading;
         SubHeading.Text = subHeading;

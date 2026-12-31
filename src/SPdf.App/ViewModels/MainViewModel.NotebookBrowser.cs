@@ -55,7 +55,7 @@ public sealed partial class MainViewModel
                 }
                 foreach (var f in dir.EnumerateFiles("*.pdf").OrderByDescending(f => f.LastWriteTime))
                     NotebookEntries.Add(new FolderEntry(Path.GetFileNameWithoutExtension(f.Name), f.FullName, false,
-                        "Modificato " + f.LastWriteTime.ToString("d MMM yyyy HH:mm", System.Globalization.CultureInfo.GetCultureInfo("it-IT"))));
+                        L.T("Modificato {0}", f.LastWriteTime.ToString("d MMM yyyy HH:mm", L.Culture))));
             }
         }
         catch (Exception ex)

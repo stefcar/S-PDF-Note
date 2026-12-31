@@ -12,7 +12,7 @@
         <Border Background="{StaticResource HoverBrush}" CornerRadius="10" Padding="10,8">
             <TextBox x:Name="Editor" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="120" MaxHeight="320"
                      VerticalScrollBarVisibility="Auto" BorderThickness="0" Background="Transparent" FontSize="14"
-                     SpellCheck.IsEnabled="True" Language="it-IT" />
+                     SpellCheck.IsEnabled="True" />
         </Border>
 
         <WrapPanel x:Name="FormatPanel" Margin="0,14,0,0" Visibility="Collapsed">

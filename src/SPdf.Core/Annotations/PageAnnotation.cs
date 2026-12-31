@@ -193,8 +193,7 @@ public sealed class ShapeAnnotation : PageAnnotation
         {
             var len = Math.Sqrt((X2 - X1) * (X2 - X1) + (Y2 - Y1) * (Y2 - Y1)) * 25.4 / 72.0 * Scale;
             var f = Unit switch { "mm" => 1.0, "cm" => 10.0, _ => 1000.0 };
-            var it = System.Globalization.CultureInfo.GetCultureInfo("it-IT");
-            return (len / f).ToString(Unit == "mm" ? "N0" : "N2", it) + " " + Unit;
+            return (len / f).ToString(Unit == "mm" ? "N0" : "N2", L.Culture) + " " + Unit;
         }
     }
 
@@ -404,13 +403,12 @@ public sealed class MeasureAnnotation : PageAnnotation
     {
         get
         {
-            var it = System.Globalization.CultureInfo.GetCultureInfo("it-IT");
             var digits = Unit == "mm" ? "N0" : "N2";
             return Mode switch
             {
-                SPdf.Core.Settings.MeasureMode.Area => $"{Value.ToString(digits, it)} {Unit}²",
-                SPdf.Core.Settings.MeasureMode.Perimeter => $"P = {Value.ToString(digits, it)} {Unit}",
-                _ => $"{Value.ToString(digits, it)} {Unit}",
+                SPdf.Core.Settings.MeasureMode.Area => $"{Value.ToString(digits, L.Culture)} {Unit}²",
+                SPdf.Core.Settings.MeasureMode.Perimeter => $"P = {Value.ToString(digits, L.Culture)} {Unit}",
+                _ => $"{Value.ToString(digits, L.Culture)} {Unit}",
             };
         }
     }

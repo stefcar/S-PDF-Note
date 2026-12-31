@@ -7,7 +7,7 @@
     <Product>S-PDF Note</Product>
     <Company>Stefano C.</Company>
     <Authors>Stefano C.</Authors>
-    <Version>0.6.0</Version>
+    <Version>0.6.1</Version>
     <Copyright>© Stefano C.</Copyright>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>

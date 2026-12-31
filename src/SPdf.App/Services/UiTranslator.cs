@@ -43,8 +43,12 @@ public static class UiTranslator
                 Fix(w, Window.TitleProperty);
                 break;
             case TextBlock tb:
-                if (!Fix(tb, TextBlock.TextProperty))
-                    foreach (var run in tb.Inlines.OfType<Run>()) Fix(run, Run.TextProperty);
+                // testo composto da più parti ("di" + numero di pagine): si traduce ogni parte, non l'insieme
+                var runs = LogicalTreeHelper.GetChildren(tb).OfType<Run>().ToList();
+                if (runs.Count > 0)
+                    foreach (var run in runs) Fix(run, Run.TextProperty);
+                else
+                    Fix(tb, TextBlock.TextProperty);
                 break;
             case HeaderedItemsControl hi:
                 Fix(hi, HeaderedItemsControl.HeaderProperty);
