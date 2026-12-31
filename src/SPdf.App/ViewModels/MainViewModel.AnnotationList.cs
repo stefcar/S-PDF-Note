@@ -113,7 +113,7 @@ public sealed partial class MainViewModel
         if (target == null) return;
         static string Q(string s) => "\"" + s.Replace("\"", "\"\"") + "\"";
         var sb = new StringBuilder();
-        sb.AppendLine("Pagina;Tipo;Autore;Data;Testo");
+        sb.AppendLine(L.T("Pagina;Tipo;Autore;Data;Testo"));
         foreach (var r in AnnotationList)
             sb.AppendLine(string.Join(";", r.Page.Number, Q(r.Kind), Q(r.Author), Q(r.Annotation.Modified.ToString("dd/MM/yyyy HH:mm")), Q(r.Text)));
         try

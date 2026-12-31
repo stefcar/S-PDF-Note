@@ -4,6 +4,7 @@ using Org.BouncyCastle.Asn1.Cms;
 using Org.BouncyCastle.Asn1.X509;
 using Org.BouncyCastle.Cms;
 using Org.BouncyCastle.X509;
+using SPdf.Core;
 using SPdf.Core.Documents;
 
 namespace SPdf.Writer;
@@ -30,8 +31,8 @@ public static class P7mReader
             level++;
             if (cms!.SignedContent == null)
                 throw new InvalidDataException(level == 1
-                    ? "Il file contiene solo la firma (firma \"staccata\"): il documento firmato non è incluso."
-                    : "Busta di firma interna senza contenuto.");
+                    ? L.T("Il file contiene solo la firma (firma \"staccata\"): il documento firmato non è incluso.")
+                    : L.T("Busta di firma interna senza contenuto."));
             ReadSigners(cms, level, signers);
             using (var ms = new MemoryStream())
             {
@@ -43,7 +44,7 @@ public static class P7mReader
         }
 
         if (level == 0)
-            throw new InvalidDataException("Il file non è una busta di firma .p7m valida (CAdES/PKCS#7).");
+            throw new InvalidDataException(L.T("Il file non è una busta di firma .p7m valida (CAdES/PKCS#7)."));
 
         // estensione dal contenuto se il nome non ne ha una utile
         if (!Path.HasExtension(name) || name.EndsWith(".p7m", StringComparison.OrdinalIgnoreCase))

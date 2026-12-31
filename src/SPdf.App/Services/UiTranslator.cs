@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
-using System.Windows.Documents;
 using SPdf.Core;
 
 namespace SPdf.App.Services;
@@ -43,12 +42,8 @@ public static class UiTranslator
                 Fix(w, Window.TitleProperty);
                 break;
             case TextBlock tb:
-                // testo composto da più parti ("di" + numero di pagine): si traduce ogni parte, non l'insieme
-                var runs = LogicalTreeHelper.GetChildren(tb).OfType<Run>().ToList();
-                if (runs.Count > 0)
-                    foreach (var run in runs) Fix(run, Run.TextProperty);
-                else
-                    Fix(tb, TextBlock.TextProperty);
+                // i <Run> non vengono tradotti: nelle finestre usare un TextBlock per ogni testo
+                Fix(tb, TextBlock.TextProperty);
                 break;
             case HeaderedItemsControl hi:
                 Fix(hi, HeaderedItemsControl.HeaderProperty);

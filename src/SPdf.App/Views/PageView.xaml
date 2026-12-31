@@ -19,10 +19,12 @@
                 </Grid.LayoutTransform>
 
                 <!-- segnaposto durante il disegno -->
-                <TextBlock Text="{Binding Number, StringFormat='Pagina {0}'}" Foreground="#B5BBCB"
-                           FontFamily="{StaticResource UiFont}" FontSize="14"
-                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                           Visibility="{Binding IsLoading, Converter={StaticResource BoolVis}}" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"
+                            TextElement.Foreground="#B5BBCB" TextElement.FontFamily="{StaticResource UiFont}" TextElement.FontSize="14"
+                            Visibility="{Binding IsLoading, Converter={StaticResource BoolVis}}">
+                    <TextBlock Text="Pagina" Margin="0,0,4,0" />
+                    <TextBlock Text="{Binding Number}" />
+                </StackPanel>
 
                 <Image Source="{Binding Bitmap}" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality"
                        IsHitTestVisible="False" />

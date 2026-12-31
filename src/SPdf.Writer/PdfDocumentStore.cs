@@ -35,7 +35,7 @@ public sealed class PdfDocumentStore : IPdfDocumentStore
             if (!reader.IsOpenedWithFullPermission())
             {
                 result.ReadOnly = true;
-                result.ReadOnlyReason = "Il documento è protetto contro la modifica: puoi leggerlo ma non annotarlo.";
+                result.ReadOnlyReason = L.T("Il documento è protetto contro la modifica: puoi leggerlo ma non annotarlo.");
             }
 
             for (var i = 1; i <= doc.GetNumberOfPages(); i++)
@@ -75,7 +75,7 @@ public sealed class PdfDocumentStore : IPdfDocumentStore
         {
             // PDF non standard: PDFium spesso riesce comunque a mostrarlo
             result.ReadOnly = true;
-            result.ReadOnlyReason = "Il file ha una struttura non standard: puoi leggerlo ma non annotarlo. (" + ex.Message + ")";
+            result.ReadOnlyReason = L.T("Il file ha una struttura non standard: puoi leggerlo ma non annotarlo. ({0})", ex.Message);
             result.Strokes.Clear();
             result.Annotations.Clear();
             File.Copy(sourcePath, workingPath, true);

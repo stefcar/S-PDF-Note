@@ -39,7 +39,7 @@ public partial class MainWindow
     public async Task CompareAsync()
     {
         if (!_vm.HasDocument) return;
-        var dlg = new OpenFileDialog { Title = L.T("PDF da confrontare con questo"), Filter = "Documenti PDF (*.pdf)|*.pdf" };
+        var dlg = new OpenFileDialog { Title = L.T("PDF da confrontare con questo"), Filter = L.T("Documenti PDF") + " (*.pdf)|*.pdf" };
         if (dlg.ShowDialog(this) != true) return;
         var summary = await _vm.CompareWithAsync(dlg.FileName);
         if (summary == null) return;
@@ -79,7 +79,7 @@ public partial class MainWindow
             var pick = new OpenFileDialog
             {
                 Title = L.T("Scegli la foto del documento"),
-                Filter = "Immagini (*.jpg;*.jpeg;*.png;*.bmp;*.tif)|*.jpg;*.jpeg;*.png;*.bmp;*.tif",
+                Filter = L.T("Immagini") + " (*.jpg;*.jpeg;*.png;*.bmp;*.tif)|*.jpg;*.jpeg;*.png;*.bmp;*.tif",
                 InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures),
             };
             if (pick.ShowDialog(this) != true) return;

@@ -108,7 +108,7 @@ public partial class MainWindow
                 _vm.ShowStatus(L.T("File copiato: incollalo (Ctrl+V) nella chat di Teams o WhatsApp o in una mail"));
                 break;
             default:
-                var dlg = new SaveFileDialog { Title = L.T("Salva"), FileName = Path.GetFileName(file), Filter = "Documento PDF (*.pdf)|*.pdf" };
+                var dlg = new SaveFileDialog { Title = L.T("Salva"), FileName = Path.GetFileName(file), Filter = L.T("Documento PDF") + " (*.pdf)|*.pdf" };
                 if (dlg.ShowDialog(this) == true)
                 {
                     File.Copy(file, dlg.FileName, true);
@@ -152,7 +152,7 @@ public partial class MainWindow
     {
         try
         {
-            var type = Type.GetTypeFromProgID("Outlook.Application") ?? throw new InvalidOperationException("Outlook non installato");
+            var type = Type.GetTypeFromProgID("Outlook.Application") ?? throw new InvalidOperationException(L.T("Outlook non installato"));
             dynamic outlook = Activator.CreateInstance(type)!;
             dynamic mail = outlook.CreateItem(0);
             mail.Subject = Path.GetFileNameWithoutExtension(file);
@@ -191,7 +191,7 @@ public partial class MainWindow
         }
         B(L.T("Aggiungi…"), () =>
         {
-            var dlg = new OpenFileDialog { Title = L.T("PDF da unire"), Filter = "Documenti PDF (*.pdf)|*.pdf", Multiselect = true };
+            var dlg = new OpenFileDialog { Title = L.T("PDF da unire"), Filter = L.T("Documenti PDF") + " (*.pdf)|*.pdf", Multiselect = true };
             if (dlg.ShowDialog(f) == true) foreach (var p in dlg.FileNames) files.Add(p);
         });
         B(L.T("Su"), () =>

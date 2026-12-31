@@ -48,7 +48,7 @@ public sealed class SignatureStore
     {
         var data = File.ReadAllBytes(FilePath);
         if (data.Length < Magic.Length + 16 + 12 + 16 || !data.AsSpan(0, Magic.Length).SequenceEqual(Magic))
-            throw new InvalidDataException("File delle firme non valido.");
+            throw new InvalidDataException(L.T("File delle firme non valido."));
 
         var salt = data.AsSpan(Magic.Length, 16).ToArray();
         var nonce = data.AsSpan(Magic.Length + 16, 12).ToArray();
@@ -75,7 +75,7 @@ public sealed class SignatureStore
     /// <summary>Cambia la password della libreria (deve essere aperta).</summary>
     public void ChangePassword(string newPassword)
     {
-        if (_key == null) throw new InvalidOperationException("Libreria delle firme bloccata.");
+        if (_key == null) throw new InvalidOperationException(L.T("Libreria delle firme bloccata."));
         CryptographicOperations.ZeroMemory(_key);
         _salt = RandomNumberGenerator.GetBytes(16);
         _key = DeriveKey(newPassword, _salt);
@@ -91,7 +91,7 @@ public sealed class SignatureStore
 
     public void Save()
     {
-        if (_key == null || _salt == null) throw new InvalidOperationException("Libreria delle firme bloccata.");
+        if (_key == null || _salt == null) throw new InvalidOperationException(L.T("Libreria delle firme bloccata."));
         var plain = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(Signatures));
         var nonce = RandomNumberGenerator.GetBytes(12);
         var tag = new byte[16];

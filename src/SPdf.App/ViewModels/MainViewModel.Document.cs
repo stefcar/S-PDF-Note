@@ -352,7 +352,7 @@ public sealed partial class MainViewModel
                     var bmp = BitmapSource.Create(page.PixelWidth, page.PixelHeight, o.Dpi, o.Dpi, PixelFormats.Bgra32, null, page.Pixels, page.Stride);
                     BitmapEncoder enc = o.Jpeg ? new JpegBitmapEncoder { QualityLevel = 90 } : new PngBitmapEncoder();
                     enc.Frames.Add(BitmapFrame.Create(o.Jpeg ? new FormatConvertedBitmap(bmp, PixelFormats.Bgr24, null, 0) : bmp));
-                    var file = Path.Combine(folder, $"{baseName} - pagina {i + 1}.{(o.Jpeg ? "jpg" : "png")}");
+                    var file = Path.Combine(folder, L.T("{0} - pagina {1}", baseName, i + 1) + (o.Jpeg ? ".jpg" : ".png"));
                     using var fs = File.Create(file);
                     enc.Save(fs);
                     n++;

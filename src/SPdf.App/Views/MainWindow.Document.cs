@@ -24,7 +24,7 @@ public partial class MainWindow
 
     public string? AskAnyFile(string title)
     {
-        var dlg = new OpenFileDialog { Title = title, Filter = "Tutti i file (*.*)|*.*", CheckFileExists = true };
+        var dlg = new OpenFileDialog { Title = title, Filter = L.T("Tutti i file") + " (*.*)|*.*", CheckFileExists = true };
         return dlg.ShowDialog(this) == true ? dlg.FileName : null;
     }
 
@@ -34,7 +34,7 @@ public partial class MainWindow
         var dlg = new SaveFileDialog
         {
             Title = title, FileName = suggestedName, OverwritePrompt = true,
-            Filter = string.IsNullOrEmpty(ext) ? "Tutti i file (*.*)|*.*" : $"File {ext}|*{ext}|Tutti i file (*.*)|*.*",
+            Filter = string.IsNullOrEmpty(ext) ? L.T("Tutti i file") + " (*.*)|*.*" : $"File {ext}|*{ext}|" + L.T("Tutti i file") + " (*.*)|*.*",
         };
         return dlg.ShowDialog(this) == true ? dlg.FileName : null;
     }

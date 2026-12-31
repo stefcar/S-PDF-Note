@@ -681,7 +681,7 @@ public partial class MainWindow : Window, IMainView
         var dlg = new OpenFileDialog
         {
             Title = L.T("Immagine per il timbro"),
-            Filter = "Immagini (*.png;*.jpg;*.jpeg)|*.png;*.jpg;*.jpeg",
+            Filter = L.T("Immagini") + " (*.png;*.jpg;*.jpeg)|*.png;*.jpg;*.jpeg",
             CheckFileExists = true,
         };
         return dlg.ShowDialog(this) == true ? dlg.FileName : null;
@@ -788,7 +788,7 @@ public partial class MainWindow : Window, IMainView
         var dlg = new OpenFileDialog
         {
             Title = L.T("Immagini per il nuovo PDF (una per pagina)"),
-            Filter = "Immagini (*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff)|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff",
+            Filter = L.T("Immagini") + " (*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff)|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff",
             Multiselect = true,
             CheckFileExists = true,
         };
@@ -1052,7 +1052,7 @@ public partial class MainWindow : Window, IMainView
         var dlg = new OpenFileDialog
         {
             Title = L.T("Apri blocco appunti"),
-            Filter = "Blocchi appunti (*.pdf)|*.pdf",
+            Filter = L.T("Blocchi appunti") + " (*.pdf)|*.pdf",
             CheckFileExists = true,
             InitialDirectory = folder,
         };
@@ -1064,7 +1064,7 @@ public partial class MainWindow : Window, IMainView
         var dlg = new OpenFileDialog
         {
             Title = L.T("Apri PDF (puoi sceglierne più di uno)"),
-            Filter = "Documenti PDF e firmati (*.pdf;*.p7m)|*.pdf;*.p7m|Documenti PDF (*.pdf)|*.pdf|File firmati (*.p7m)|*.p7m|Tutti i file (*.*)|*.*",
+            Filter = L.T("Documenti PDF e firmati") + " (*.pdf;*.p7m)|*.pdf;*.p7m|" + L.T("Documenti PDF") + " (*.pdf)|*.pdf|" + L.T("File firmati") + " (*.p7m)|*.p7m|" + L.T("Tutti i file") + " (*.*)|*.*",
             CheckFileExists = true,
             Multiselect = true,
         };
@@ -1079,7 +1079,7 @@ public partial class MainWindow : Window, IMainView
         var dlg = new OpenFileDialog
         {
             Title = L.T("Apri PDF"),
-            Filter = "Documenti PDF e firmati (*.pdf;*.p7m)|*.pdf;*.p7m|Documenti PDF (*.pdf)|*.pdf|File firmati (*.p7m)|*.p7m|Tutti i file (*.*)|*.*",
+            Filter = L.T("Documenti PDF e firmati") + " (*.pdf;*.p7m)|*.pdf;*.p7m|" + L.T("Documenti PDF") + " (*.pdf)|*.pdf|" + L.T("File firmati") + " (*.p7m)|*.p7m|" + L.T("Tutti i file") + " (*.*)|*.*",
             CheckFileExists = true,
         };
         var last = _vm.Settings.RecentFiles.FirstOrDefault();
@@ -1096,7 +1096,7 @@ public partial class MainWindow : Window, IMainView
         var dlg = new SaveFileDialog
         {
             Title = L.T("Salva PDF"),
-            Filter = "Documento PDF (*.pdf)|*.pdf",
+            Filter = L.T("Documento PDF") + " (*.pdf)|*.pdf",
             FileName = suggestedName,
             DefaultExt = ".pdf",
             AddExtension = true,

@@ -244,7 +244,7 @@ public sealed class ScanWindow : Window
             for (var r = c + 1; r < 8; r++) if (Math.Abs(a[r, c]) > Math.Abs(a[piv, c])) piv = r;
             for (var j = 0; j < 9; j++) (a[c, j], a[piv, j]) = (a[piv, j], a[c, j]);
             var d = a[c, c];
-            if (Math.Abs(d) < 1e-12) throw new InvalidOperationException("Angoli non validi: allargali sul foglio.");
+            if (Math.Abs(d) < 1e-12) throw new InvalidOperationException(L.T("Angoli non validi: allargali sul foglio."));
             for (var j = c; j < 9; j++) a[c, j] /= d;
             for (var r = 0; r < 8; r++)
             {

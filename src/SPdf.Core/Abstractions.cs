@@ -120,7 +120,7 @@ public sealed class PdfPasswordRequiredException : Exception
     public bool WrongPassword { get; }
 
     public PdfPasswordRequiredException(bool wrongPassword)
-        : base(wrongPassword ? "Password errata." : "Il documento è protetto da password.")
+        : base(wrongPassword ? L.T("Password errata.") : L.T("Il documento è protetto da password."))
     {
         WrongPassword = wrongPassword;
     }

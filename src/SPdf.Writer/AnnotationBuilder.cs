@@ -452,7 +452,7 @@ internal static class AnnotationBuilder
         {
             ShapeType.Dimension => ps.DimensionLabel,
             ShapeType.Callout or ShapeType.Marker => ps.Text ?? "",
-            _ => "Nuvola di revisione",
+            _ => L.T("Nuvola di revisione"),
         };
         annot.SetContents(new PdfString(contents, PdfEncodings.UNICODE_BIG));
         var bs = new PdfDictionary();

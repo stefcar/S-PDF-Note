@@ -39,10 +39,10 @@ public sealed unsafe class PdfiumDocument : IPdfRenderDocument
                     throw new PdfPasswordRequiredException(!string.IsNullOrEmpty(password));
                 throw new PdfOpenException(err switch
                 {
-                    2 => "Il file non è un PDF valido o è danneggiato.",
-                    3 => "Formato del file non riconosciuto.",
-                    5 => "Il documento usa una protezione non supportata.",
-                    _ => $"Impossibile aprire il PDF (errore PDFium {err}).",
+                    2 => L.T("Il file non è un PDF valido o è danneggiato."),
+                    3 => L.T("Formato del file non riconosciuto."),
+                    5 => L.T("Il documento usa una protezione non supportata."),
+                    _ => L.T("Impossibile aprire il PDF (errore PDFium {0}).", err),
                 });
             }
 
@@ -69,12 +69,12 @@ public sealed unsafe class PdfiumDocument : IPdfRenderDocument
         {
             ThrowIfDisposed();
             var page = FPDF_LoadPage(_doc, pageIndex);
-            if (page == IntPtr.Zero) throw new PdfOpenException($"Pagina {pageIndex + 1} non leggibile.");
+            if (page == IntPtr.Zero) throw new PdfOpenException(L.T("Pagina {0} non leggibile.", pageIndex + 1));
             var bitmap = IntPtr.Zero;
             try
             {
                 bitmap = FPDFBitmap_CreateEx(pixelWidth, pixelHeight, FPDFBitmap_BGRA, IntPtr.Zero, 0);
-                if (bitmap == IntPtr.Zero) throw new OutOfMemoryException("Memoria insufficiente per disegnare la pagina.");
+                if (bitmap == IntPtr.Zero) throw new OutOfMemoryException(L.T("Memoria insufficiente per disegnare la pagina."));
                 FPDFBitmap_FillRect(bitmap, 0, 0, pixelWidth, pixelHeight, 0xFFFFFFFF);
                 FPDF_RenderPageBitmap(bitmap, page, 0, 0, pixelWidth, pixelHeight, 0, FPDF_ANNOT);
 

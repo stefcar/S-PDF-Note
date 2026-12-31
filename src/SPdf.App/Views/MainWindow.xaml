@@ -1197,9 +1197,8 @@
                     <TextBlock Text="Pagina" Style="{StaticResource BarLabel}" Margin="6,0" />
                     <TextBox x:Name="PageBox" Style="{StaticResource RoundTextBox}" Width="48" Height="28" Padding="4,0"
                              TextAlignment="Center" Text="{Binding CurrentPageNumber, Mode=OneWay}" KeyDown="PageBox_KeyDown" />
-                    <TextBlock Style="{StaticResource BarLabel}" Margin="6,0">
-                        <Run Text="di" /> <Run Text="{Binding PageCount, Mode=OneWay}" />
-                    </TextBlock>
+                    <TextBlock Text="di" Style="{StaticResource BarLabel}" Margin="6,0,4,0" />
+                    <TextBlock Text="{Binding PageCount, Mode=OneWay}" Style="{StaticResource BarLabel}" Margin="0,0,6,0" />
                     <Button Style="{StaticResource IconButtonStyle}" Command="{Binding NextPageCommand}" ToolTip="Pagina successiva" MinWidth="32" MinHeight="32" Padding="4">
                         <Path Style="{StaticResource SmallIconPath}" Data="{StaticResource IconChevronRight}" />
                     </Button>

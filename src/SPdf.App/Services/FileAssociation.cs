@@ -21,7 +21,7 @@ public static class FileAssociation
 
     public static void Register()
     {
-        var exe = Environment.ProcessPath ?? throw new InvalidOperationException("Percorso del programma non disponibile.");
+        var exe = Environment.ProcessPath ?? throw new InvalidOperationException(L.T("Percorso del programma non disponibile."));
         var open = $"\"{exe}\" \"%1\"";
         var icon = $"\"{exe}\",0";
 

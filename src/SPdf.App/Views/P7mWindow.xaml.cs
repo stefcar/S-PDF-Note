@@ -70,7 +70,7 @@ public partial class P7mWindow : Window
         {
             Title = L.T("Salva il documento contenuto"),
             FileName = _content.FileName,
-            Filter = $"Documento ({ext})|*{ext}|Tutti i file (*.*)|*.*",
+            Filter = L.T("Documento") + $" ({ext})|*{ext}|" + L.T("Tutti i file") + " (*.*)|*.*",
             InitialDirectory = Path.GetDirectoryName(_content.SourcePath) ?? "",
             OverwritePrompt = true,
         };
